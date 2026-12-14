@@ -93,6 +93,11 @@ CREATE TABLE IF NOT EXISTS matches (
 
     UNIQUE (candidate_id, job_uid)
 );
--- Migration: add file_path if this schema is re-applied to an existing database
--- (schema.sql uses IF NOT EXISTS on CREATE TABLE, which never alters existing tables)
+-- Additive migrations for databases created by an earlier schema version.
 ALTER TABLE candidates ADD COLUMN IF NOT EXISTS file_path text;
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false;
+
+-- Candidates are owned by their verified email address.
+CREATE UNIQUE INDEX IF NOT EXISTS candidates_email_unique
+    ON candidates (email)
+    WHERE email IS NOT NULL;

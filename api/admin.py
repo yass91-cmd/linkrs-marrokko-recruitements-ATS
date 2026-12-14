@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 from db.database import get_connection
+from db.storage import delete_cv_file
 
 from api.auth import require_admin
 
@@ -227,10 +228,16 @@ def delete_candidate(candidate_id: int):
     raw_text (which holds the full CV) and the embedding (derived from it).
     Their matches are removed automatically by ON DELETE CASCADE.
     """
+    candidate = fetch_one(
+        "SELECT file_path FROM candidates WHERE id = %s;",
+        (candidate_id,),
+    )
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute("DELETE FROM candidates WHERE id = %s;", (candidate_id,))
         conn.commit()
+    if candidate:
+        delete_cv_file(candidate["file_path"])
     return RedirectResponse("/admin/candidates", status_code=303)
 
 
